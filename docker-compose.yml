@@ -1,0 +1,59 @@
+services:
+  db:
+    image: postgres:18
+    container_name: goscream-pg
+    restart: always
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: mydb
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql
+
+  backend:
+    build: ./backend
+    container_name: goscream-backend
+    restart: always
+    depends_on:
+      - db
+    environment:
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_USER: postgres
+      DB_PASSWORD: password
+      DB_NAME: mydb
+      DATABASE_URL: postgres://postgres:password@db:5432/mydb?sslmode=disable
+      AUTH0_DOMAIN: dev-f75i2sarizemxl3d.us.auth0.com/
+      AUTH0_AUDIENCE: https://my-go-api
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./backend:/app
+    command: air
+
+  frontend:
+    build: ./frontend
+    container_name: goscream-frontend
+    restart: always
+    depends_on:
+      - backend
+    environment:
+      API_URL: http://backend:8080
+      AUTH0_DOMAIN: dev-f75i2sarizemxl3d.us.auth0.com
+      AUTH0_CLIENT_ID: 22XBGd0civgrBXdNlIZzlthrzWnfFXCF
+      AUTH0_CLIENT_SECRET: etNwoerGJfxlY7qzlAkKRWw93dFYl43iuXVW-__TIoywH9CfRGTeUhwAs3nNAxFo
+      AUTH0_SECRET: PMXXOTYrsMkgQHy2xwKqMstl0X82gVBqitbOKxp/fbA=
+      APP_BASE_URL: http://localhost:3000
+      AUTH0_AUDIENCE: https://my-go-api
+    ports:
+      - "3000:3000"
+    volumes:
+    - ./frontend:/app
+    - node_modules:/app/node_modules
+    command: npm run dev
+
+volumes:
+  pgdata:
+  node_modules:
